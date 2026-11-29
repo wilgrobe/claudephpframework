@@ -136,6 +136,9 @@ $__cfwE      = static fn($s) => htmlspecialchars((string) $s, ENT_QUOTES | ENT_H
     transition: transform .15s ease, box-shadow .15s ease;
 }
 .cfw-bubble:hover  { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+/* dark mode: the accent is a light tint there; white text on it was 2.98 : 1 (UI/UX review 29 Nov) */
+body.theme-dark :is(.cfw-bubble) { background: color-mix(in srgb, var(--color-primary, #111827) 72%, #000); }
+@media (prefers-color-scheme: dark) { body:not(.theme-light) :is(.cfw-bubble) { background: color-mix(in srgb, var(--color-primary, #111827) 72%, #000); } }
 .cfw-bubble:focus-visible { outline: 2px solid var(--color-primary, #111827); outline-offset: 3px; }
 
 /* Below ~480px the label is dropped so the launcher doesn't sit on top of
