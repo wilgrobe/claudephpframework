@@ -670,7 +670,11 @@ class ThemeService
             'color-gray-300'     => 'default-border-strong',
             'color-gray-400'     => 'default-text-subtle',
             'color-gray-500'     => 'default-text-muted',
+            // 600 and 800 were missing (UI/UX review 30 Nov): they stayed dark grey in dark mode, so text set in
+            // them (module slugs, field help) measured 1.9 : 1 there.
+            'color-gray-600'     => 'default-text-muted',
             'color-gray-700'     => 'default-text',
+            'color-gray-800'     => 'default-text',
             'color-gray-900'     => 'default-text',
             // (legacy --surface-* helpers retired in Phase 4 — sections use
             //  data-palette now; no view references var(--surface-*) anymore.)
