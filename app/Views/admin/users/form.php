@@ -34,7 +34,7 @@
             </div>
 
             <div class="form-group">
-                <label for="username">Username</label>
+                <label for="username">Screen name</label>
                 <input type="text" name="username" class="form-control <?= !empty($errors['username'])?'is-invalid':''?>"
                        value="<?= e($user_edit['username'] ?? old('username')) ?>" id="username"
                        placeholder="<?= $user_edit ? 'e.g. janedoe' : 'leave blank to auto-generate' ?>">

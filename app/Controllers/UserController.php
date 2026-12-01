@@ -151,7 +151,7 @@ class UserController
         if ($typedUsername !== '') {
             $unameErr = $suggester->validate($typedUsername);
             if ($unameErr === null && !$suggester->isAvailable($typedUsername)) {
-                $unameErr = 'That username is already taken.';
+                $unameErr = 'That screen name is already taken.';
             }
             if ($unameErr !== null) {
                 Session::flash('errors', ['username' => [$unameErr]]);
@@ -275,7 +275,7 @@ class UserController
             $suggester = new \Core\Services\UsernameSuggester($this->db);
             $unameErr  = $suggester->validate($typedUsername);
             if ($unameErr === null && !$suggester->isAvailable($typedUsername, $id)) {
-                $unameErr = 'That username is already taken.';
+                $unameErr = 'That screen name is already taken.';
             }
             if ($unameErr !== null) {
                 Session::flash('errors', ['username' => [$unameErr]]);

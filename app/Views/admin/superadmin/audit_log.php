@@ -5,8 +5,8 @@
 <div class="card" style="padding:1rem 1.25rem;margin-bottom:1rem">
     <form method="GET" action="/admin/superadmin/audit-log" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end">
         <div class="form-group" style="margin:0;min-width:160px">
-            <label for="user" style="font-size:12px">Actor Username</label>
-            <input type="text" name="user" class="form-control" value="<?= e($filter['user'])?>" placeholder="username" aria-label="username">
+            <label for="user" style="font-size:12px">Actor screen name</label>
+            <input type="text" name="user" class="form-control" value="<?= e($filter['user'])?>" placeholder="screen name" aria-label="Actor screen name">
         </div>
         <div class="form-group" style="margin:0;min-width:200px">
             <label for="action" style="font-size:12px">Action</label>

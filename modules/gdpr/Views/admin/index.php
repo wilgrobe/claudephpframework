@@ -59,7 +59,7 @@
                 <tr style="border-top:1px solid var(--color-gray-100)">
                     <td style="padding:.5rem .75rem">
                         <a href="/admin/users/<?= (int) $u['id'] ?>" style="color:var(--color-primary);text-decoration:none">
-                            <?= htmlspecialchars((string) ($u['username'] ?? '(no username)'), ENT_QUOTES) ?>
+                            <?= htmlspecialchars((string) ($u['username'] ?? '(no screen name)'), ENT_QUOTES) ?>
                         </a>
                         <span style="color:var(--color-gray-500);font-size:12px">— <?= htmlspecialchars((string) $u['email'], ENT_QUOTES) ?></span>
                     </td>

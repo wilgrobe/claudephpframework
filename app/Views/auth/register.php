@@ -103,8 +103,8 @@
         </div>
 
         <div class="form-row">
-            <?php /* "(optional)" in the label: it was said only in the small print under the field. */ ?>
-            <label for="reg-username">Username <span class="text-muted" style="font-weight:400">(optional)</span><span id="username-status" class="username-status"></span></label>
+            <?php /* "Screen name", not "Username" (sign-in is by email; this is only the name others see), and "(optional)" in the label: it was said only in the small print under the field. */ ?>
+            <label for="reg-username">Screen name <span class="text-muted" style="font-weight:400">(optional)</span><span id="username-status" class="username-status"></span></label>
             <input type="text" id="reg-username" name="username"
                    value="<?= old('username') ?>"
                    minlength="3" maxlength="50"
@@ -114,7 +114,8 @@
                 <span class="error"><?= e($errs['username'][0]) ?></span>
             <?php else: ?>
                 <small>
-                    3-50 chars: letters, numbers, dots, underscores, hyphens.
+                    Shown to other members and admins when you comment, share or message.
+                    3-50 characters: letters, numbers, dots, underscores, hyphens.
                     Leave blank and we'll suggest one based on your email.
                 </small>
             <?php endif; ?>

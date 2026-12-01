@@ -287,7 +287,7 @@ class AuthController
                 );
                 if ($finalUsername === null) {
                     Session::flash('errors', ['username' => [
-                        'Could not auto-generate a username — please choose one.'
+                        'Could not suggest a screen name — please choose one.'
                     ]]);
                     Session::flash('old', self::withoutPasswords($v->all()));
                     return Response::redirect('/register');
@@ -301,7 +301,7 @@ class AuthController
                 }
                 if (!$usernameSvc->isAvailable($userTypedName)) {
                     Session::flash('errors', ['username' => [
-                        'That username is already taken — pick a different one.'
+                        'That screen name is already taken — pick a different one.'
                     ]]);
                     Session::flash('old', self::withoutPasswords($v->all()));
                     return Response::redirect('/register');

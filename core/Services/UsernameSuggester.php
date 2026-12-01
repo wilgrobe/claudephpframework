@@ -49,14 +49,14 @@ class UsernameSuggester
     public function validate(string $username): ?string
     {
         $u = strtolower(trim($username));
-        if ($u === '') return 'Username is required.';
+        if ($u === '') return 'A screen name is required.';
         if (mb_strlen($u) < self::MIN_LENGTH) return 'Username must be at least ' . self::MIN_LENGTH . ' characters.';
         if (mb_strlen($u) > self::MAX_LENGTH) return 'Username must be at most ' . self::MAX_LENGTH . ' characters.';
         if (!preg_match(self::VALID_PATTERN, $u)) {
-            return 'Username may contain only letters, numbers, dots, underscores, and hyphens; must start + end with a letter or digit.';
+            return 'A screen name may contain only letters, numbers, dots, underscores and hyphens, and must start and end with a letter or digit.';
         }
         if (in_array($u, self::reservedWords(), true)) {
-            return 'That username is reserved. Please choose another.';
+            return 'That screen name is reserved. Please choose another.';
         }
         return null;
     }
