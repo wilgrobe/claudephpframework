@@ -316,9 +316,34 @@ class MailService implements MailDriver
         $mail->Subject = $subject;
         $mail->isHTML(true);
         $mail->Body    = $html;
-        $mail->AltBody = $text !== '' ? $text : trim(strip_tags($html));
+        $mail->AltBody = $text !== '' ? $text : self::plainText($html);
 
         return $mail->send();
+    }
+
+    /**
+     * The plain-text part of an HTML email, when the caller gave none.
+     *
+     * ⚠ IT WAS strip_tags($html), WHICH KEEPS THE TEXT OF A <style> BLOCK. Every template with a stylesheet in
+     * its <head> sent a plain-text part that opened with a paragraph of raw CSS — what a text-only mail client,
+     * a notification preview and a spam filter all read first (StoriesDen first-use walk-through, 30 Nov 2026).
+     * The head, styles and scripts go; block ends become line breaks; a link keeps its address, because in
+     * plain text the address IS the link.
+     */
+    public static function plainText(string $html): string
+    {
+        $t = preg_replace('#<(head|style|script|title)\b[^>]*>.*?</\1\s*>#is', '', $html) ?? $html;
+        $t = preg_replace_callback('#<a\b[^>]*\bhref\s*=\s*(["\'])(.*?)\1[^>]*>(.*?)</a\s*>#is', static function (array $m): string {
+            $href = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $label = trim(html_entity_decode(strip_tags($m[3]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if ($label === '' || $label === $href) return $href;
+            return str_starts_with($href, 'mailto:') || str_starts_with($href, '#') ? $label : $label . ': ' . $href;
+        }, $t) ?? $t;
+        $t = preg_replace('#<br\s*/?>#i', "\n", $t) ?? $t;
+        $t = preg_replace('#</(p|div|h[1-6]|li|tr|table|blockquote|section)\s*>#i', "\n\n", $t) ?? $t;
+        $t = html_entity_decode(strip_tags($t), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $lines = array_map(static fn (string $l): string => trim(preg_replace('/[ \t]+/', ' ', $l) ?? $l), explode("\n", str_replace("\r", '', $t)));
+        return trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $lines)) ?? '');
     }
 
     public function sendTemplate(string $to, string $subject, string $template, array $vars = [], ?int $chargeUserId = null): bool
