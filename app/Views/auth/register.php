@@ -103,7 +103,8 @@
         </div>
 
         <div class="form-row">
-            <label for="reg-username">Username<span id="username-status" class="username-status"></span></label>
+            <?php /* "(optional)" in the label: it was said only in the small print under the field. */ ?>
+            <label for="reg-username">Username <span class="text-muted" style="font-weight:400">(optional)</span><span id="username-status" class="username-status"></span></label>
             <input type="text" id="reg-username" name="username"
                    value="<?= old('username') ?>"
                    minlength="3" maxlength="50"
