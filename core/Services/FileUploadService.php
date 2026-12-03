@@ -90,6 +90,23 @@ class FileUploadService
     }
 
     /**
+     * The storage subfolder, trimmed of slashes and refused when it could leave the storage root (3 Dec 2026):
+     * no "..", no backslash, no control characters, not empty. Callers pass fixed names today; this keeps a future
+     * caller that passes user input from writing anywhere else. Pure.
+     */
+    public static function safeSubfolder(string $subfolder): string
+    {
+        $clean = trim($subfolder, '/');
+        if ($clean === ''
+            || str_contains($clean, '\\')
+            || preg_match('/[\x00-\x1f\x7f]/', $clean)
+            || in_array('..', explode('/', $clean), true)) {
+            throw new \InvalidArgumentException('Invalid upload folder.');
+        }
+        return $clean;
+    }
+
+    /**
      * Upload and validate an image file.
      * Returns the stored path relative to storage root (e.g. 'avatars/abc123.jpg').
      */
@@ -109,7 +126,7 @@ class FileUploadService
 
         $ext      = self::ALLOWED_IMAGE_TYPES[$mimeType];
         $filename = bin2hex(random_bytes(16)) . '.' . $ext;
-        $relKey   = trim($subfolder, '/') . '/' . $filename;
+        $relKey   = self::safeSubfolder($subfolder) . '/' . $filename;
 
         // Re-encode via GD to a temp file, then stream it into the filesystem.
         // This keeps the sensitive metadata-stripping logic identical across
@@ -217,7 +234,7 @@ class FileUploadService
         }
 
         $filename = bin2hex(random_bytes(16)) . '.' . $ext;
-        $relKey   = trim($subfolder, '/') . '/' . $filename;
+        $relKey   = self::safeSubfolder($subfolder) . '/' . $filename;
 
         $stream = fopen($tmpPath, 'rb');
         if ($stream === false) throw new \RuntimeException('Failed to open uploaded file.');

@@ -74,13 +74,24 @@ class Auth
      *                      caller should redirect to /auth/2fa/challenge
      *   false            — invalid credentials
      */
+    /**
+     * A bcrypt hash (cost 12, the same as real passwords) of a random string nobody knows. attempt() checks the
+     * password against it when the email has no account, so both answers take the same time. (3 Dec 2026)
+     */
+    private const TIMING_HASH = '$2y$12$9PEPzNzL50MObi1TVnqMO.gHQxYaTH4jCqIvgvMGxLPW6wq/Ti0Ma';
     public function attempt(string $email, string $password): bool|string
     {
         $user = $this->db->fetchOne(
             "SELECT * FROM users WHERE email = ? AND is_active = 1",
             [strtolower(trim($email))]
         );
-        if (!$user || empty($user['password']) || !password_verify($password, $user['password'])) {
+        if (!$user || empty($user['password'])) {
+            // Same work as a real check, so an unknown email does not answer faster than a known one
+            // (which would let anyone test which emails have accounts).
+            password_verify($password, self::TIMING_HASH);
+            return false;
+        }
+        if (!password_verify($password, $user['password'])) {
             return false;
         }
 
