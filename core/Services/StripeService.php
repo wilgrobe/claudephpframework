@@ -357,32 +357,58 @@ class StripeService implements \Core\Contracts\PaymentGateway
      */
     public function verifyWebhook(string $payload, string $signature, array $context = []): ?array
     {
-        $secret    = $this->config['webhook_secret'];
         $tolerance = (int) ($context['tolerance'] ?? 300);
-        if ($secret === '' || $payload === '' || $signature === '') return null;
+        if (!self::signatureValid($payload, $signature, self::webhookSecrets((string) $this->config['webhook_secret']), $tolerance)) {
+            return null;
+        }
+        $event = json_decode($payload, true);
+        return is_array($event) ? $event : null;
+    }
 
-        // Header format: t=<timestamp>,v1=<hex>,v1=<hex>,v0=<hex>
+    /**
+     * The webhook signing secrets in a setting (3 Dec 2026). Stripe gives EVERY endpoint its own secret, and a site
+     * can have several (tips, subscriptions, store), so the setting may hold several, separated by commas, spaces
+     * or new lines. One secret is still just one. Pure.
+     *
+     * @return list<string>
+     */
+    public static function webhookSecrets(string $raw): array
+    {
+        $out = [];
+        foreach (preg_split('/[\s,]+/', trim($raw)) ?: [] as $s) {
+            if ($s !== '' && !in_array($s, $out, true)) $out[] = $s;
+        }
+        return $out;
+    }
+
+    /**
+     * True when the Stripe-Signature header ("t=<ts>,v1=<hex>[,v1=<hex>…]") is a valid signature of $payload by
+     * ANY of $secrets, within $tolerance seconds of $now. Pure.
+     *
+     * @param list<string> $secrets
+     */
+    public static function signatureValid(string $payload, string $header, array $secrets, int $tolerance = 300, ?int $now = null): bool
+    {
+        if ($secrets === [] || $payload === '' || $header === '') return false;
+
         $timestamp = null;
         $signatures = [];
-        foreach (explode(',', $signature) as $part) {
+        foreach (explode(',', $header) as $part) {
             [$k, $v] = array_pad(explode('=', trim($part), 2), 2, '');
             if ($k === 't') $timestamp = (int) $v;
             if ($k === 'v1') $signatures[] = $v;
         }
-        if ($timestamp === null || empty($signatures)) return null;
-        if (abs(time() - $timestamp) > $tolerance) return null;
+        if ($timestamp === null || empty($signatures)) return false;
+        if (abs(($now ?? time()) - $timestamp) > $tolerance) return false;
 
-        $signed  = $timestamp . '.' . $payload;
-        $expect  = hash_hmac('sha256', $signed, $secret);
-
-        $ok = false;
-        foreach ($signatures as $s) {
-            if (hash_equals($expect, $s)) { $ok = true; break; }
+        $signed = $timestamp . '.' . $payload;
+        foreach ($secrets as $secret) {
+            $expect = hash_hmac('sha256', $signed, $secret);
+            foreach ($signatures as $s) {
+                if (hash_equals($expect, $s)) return true;
+            }
         }
-        if (!$ok) return null;
-
-        $event = json_decode($payload, true);
-        return is_array($event) ? $event : null;
+        return false;
     }
 
     // ── internals ─────────────────────────────────────────────────────────
