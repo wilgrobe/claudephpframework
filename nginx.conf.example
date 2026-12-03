@@ -24,6 +24,10 @@ server {
     ssl_protocols       TLSv1.2 TLSv1.3;
     ssl_ciphers         ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
     ssl_prefer_server_ciphers off;
+    # Post-quantum key exchange (hybrid X25519 + ML-KEM-768, NIST FIPS 203), so traffic recorded today can't be
+    # decrypted by a future quantum computer. Needs OpenSSL 3.5+ (check `openssl version`; Ubuntu 24.04 ships 3.0).
+    # nginx refuses to start if OpenSSL doesn't know the group, so uncomment only on a server that has it.
+    # ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
     ssl_session_timeout 1d;
     ssl_session_cache   shared:SSL:10m;
     ssl_session_tickets off;
