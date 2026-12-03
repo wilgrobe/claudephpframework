@@ -18,6 +18,20 @@ class FeedbackAdminController
 {
     private Database $db;
 
+    /**
+     * The list filter a row action returns to (3 Dec 2026). The forms post the
+     * filter they were on; only a known `?kind=` or `?status=` comes back, so
+     * the field can never steer the redirect anywhere else.
+     */
+    public static function backQuery(mixed $raw): string
+    {
+        if (!is_string($raw) || !preg_match('/^\?(kind|status)=([a-z]+)\z/', $raw, $m)) return '';
+        $allowed = $m[1] === 'kind'
+            ? ['feedback', 'testimonial', 'issue', 'abuse']
+            : ['new', 'reviewed', 'published', 'archived'];
+        return in_array($m[2], $allowed, true) ? $raw : '';
+    }
+
     public function __construct()
     {
         $this->db = Database::getInstance();
@@ -198,7 +212,7 @@ class FeedbackAdminController
         } catch (\Throwable $e) {
             Session::flash('error', 'Could not update: ' . $e->getMessage());
         }
-        return Response::redirect('/admin/site-feedback' . ($request->post('back') ? (string) $request->post('back') : ''));
+        return Response::redirect('/admin/site-feedback' . self::backQuery($request->post('back')));
     }
 
     /**
@@ -253,7 +267,7 @@ class FeedbackAdminController
         } catch (\Throwable $e) {
             Session::flash('error', 'Could not take it down: ' . $e->getMessage());
         }
-        return Response::redirect('/admin/site-feedback' . ($request->post('back') ? (string) $request->post('back') : ''));
+        return Response::redirect('/admin/site-feedback' . self::backQuery($request->post('back')));
     }
 
     public function delete(Request $request): Response
@@ -265,6 +279,6 @@ class FeedbackAdminController
         } catch (\Throwable $e) {
             Session::flash('error', 'Could not delete.');
         }
-        return Response::redirect('/admin/site-feedback');
+        return Response::redirect('/admin/site-feedback' . self::backQuery($request->post('back')));
     }
 }

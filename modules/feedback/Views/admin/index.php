@@ -307,30 +307,30 @@ $statusBadge = [
                         <?php if ($takeLive): ?>
                             <form method="post" action="/admin/site-feedback/<?= (int) $r['id'] ?>/unpublish-page" style="display:inline;"
                                   data-mo-confirm="Take this <?= $e($take['handler']->label()) ?> offline now?">
-                                <input type="hidden" name="_token" value="<?= $e($csrf) ?>">
+                                <input type="hidden" name="_token" value="<?= $e($csrf) ?>"><input type="hidden" name="back" value="<?= $e($curQs) ?>">
                                 <button class="btn btn-xs" style="background:#b42318;color:#fff;" type="submit">Take it offline</button>
                             </form>
                         <?php endif; ?>
                         <?php if ($status !== 'reviewed'): ?>
                             <form method="post" action="/admin/site-feedback/<?= (int) $r['id'] ?>/status" style="display:inline;">
-                                <input type="hidden" name="_token" value="<?= $e($csrf) ?>"><input type="hidden" name="status" value="reviewed">
+                                <input type="hidden" name="_token" value="<?= $e($csrf) ?>"><input type="hidden" name="back" value="<?= $e($curQs) ?>"><input type="hidden" name="status" value="reviewed">
                                 <button class="btn btn-secondary btn-xs" type="submit">Mark reviewed</button>
                             </form>
                         <?php endif; ?>
                         <?php if ($isTest && (int) ($r['consent_display'] ?? 0) === 1 && $status !== 'published'): ?>
                             <form method="post" action="/admin/site-feedback/<?= (int) $r['id'] ?>/status" style="display:inline;">
-                                <input type="hidden" name="_token" value="<?= $e($csrf) ?>"><input type="hidden" name="status" value="published">
+                                <input type="hidden" name="_token" value="<?= $e($csrf) ?>"><input type="hidden" name="back" value="<?= $e($curQs) ?>"><input type="hidden" name="status" value="published">
                                 <button class="btn btn-success btn-xs" type="submit">Publish testimonial</button>
                             </form>
                         <?php endif; ?>
                         <?php if ($status !== 'archived'): ?>
                             <form method="post" action="/admin/site-feedback/<?= (int) $r['id'] ?>/status" style="display:inline;">
-                                <input type="hidden" name="_token" value="<?= $e($csrf) ?>"><input type="hidden" name="status" value="archived">
+                                <input type="hidden" name="_token" value="<?= $e($csrf) ?>"><input type="hidden" name="back" value="<?= $e($curQs) ?>"><input type="hidden" name="status" value="archived">
                                 <button class="btn btn-secondary btn-xs" type="submit">Archive</button>
                             </form>
                         <?php endif; ?>
                         <form method="post" action="/admin/site-feedback/<?= (int) $r['id'] ?>/delete" style="display:inline;" data-mo-confirm="Delete this feedback permanently?">
-                            <input type="hidden" name="_token" value="<?= $e($csrf) ?>">
+                            <input type="hidden" name="_token" value="<?= $e($csrf) ?>"><input type="hidden" name="back" value="<?= $e($curQs) ?>">
                             <button class="btn btn-danger btn-xs" type="submit">Delete</button>
                         </form>
                     </div>
