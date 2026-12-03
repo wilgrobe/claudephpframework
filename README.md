@@ -34,6 +34,50 @@ cache, mail, SMS, file storage, search, payments-gateway interface, sessions
 (file or DB), themes (color palettes, dark mode), CSRF, RBAC, 2FA
 (email / SMS / TOTP), OAuth (Google / Microsoft / Apple / Facebook / LinkedIn).
 
+## How it compares
+
+What you get in the box with this open-source core, compared with other popular PHP frameworks.
+**✓** = built in · **+** = an add-on or separate package (often first-party) · **–** = not included.
+
+| Capability | ClaudePHPFramework | Laravel | Symfony | CodeIgniter | Yii |
+|---|:-:|:-:|:-:|:-:|:-:|
+| User auth (password + reset) | ✓ | ✓ | ✓ | + | ✓ |
+| OAuth login (Google, Microsoft, Apple, Facebook, LinkedIn) | ✓ | + | + | + | + |
+| Two-factor auth (TOTP + recovery codes) | ✓ | + | + | + | + |
+| Email and SMS sign-in codes | ✓ | – | – | + (email) | – |
+| Roles and permissions (RBAC) | ✓ | + | + | + | ✓ |
+| Scoped API keys | ✓ | + | + | – | – |
+| Login anomaly detection | ✓ | – | – | – | – |
+| Tamper-evident audit log | ✓ | + | + | – | – |
+| GDPR data export and erasure | ✓ | – | – | – | – |
+| CCPA "Do Not Sell" flow | ✓ | – | – | – | – |
+| COPPA age gate | ✓ | – | – | – | – |
+| Cookie consent banner | ✓ | – | – | – | – |
+| Policy pages with acceptance tracking | ✓ | – | – | – | – |
+| Data retention sweeps | ✓ | – | – | – | – |
+| Mail through several providers | ✓ | + | + | + | + |
+| Bounce and complaint handling | ✓ | – | – | – | – |
+| SMS through several providers | ✓ | – | – | – | – |
+| In-app notifications with per-user preferences | ✓ | ✓ (no preferences) | + | – | – |
+| Admin area | ✓ | + | + | – | + |
+| Settings UI | ✓ | – | – | – | – |
+| Page composer (drag-and-drop blocks, 18 blocks) | ✓ | – | – | – | – |
+| Themes (presets, dark mode) | ✓ | – | – | – | – |
+| Menu builder | ✓ | – | – | – | – |
+| Feature flags | ✓ | + | + | – | – |
+| Import and export | ✓ | + | + | – | – |
+| Taxonomy (tags and categories) | ✓ | + | – | – | – |
+| System status (database, queue, scheduler) | ✓ | + | – | – | – |
+| Queue worker and scheduler | ✓ | ✓ | ✓ | + | ✓ |
+| ORM / query builder | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Migrations | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+The other frameworks are excellent, with far larger ecosystems; this table is about what arrives
+ready on day one. It was checked in December 2026. If a row is wrong or out of date, please
+[open an issue](https://github.com/wilgrobe/claudephpframework/issues) and we will fix it.
+The longer version, with notes on each area, is at
+[claudephpbuilder.com/core-features](https://www.claudephpbuilder.com/core-features).
+
 ## Requirements
 
 | Dependency       | Minimum                      |
