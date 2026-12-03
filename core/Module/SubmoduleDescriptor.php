@@ -34,6 +34,8 @@ final class SubmoduleDescriptor
      *                                 shape identical to BlockDescriptor::$settingsSchema. Empty = no settings.
      *                                 Persisted per (project, module, key) in project_submodules.settings;
      *                                 read at tenant runtime via SubmoduleRegistry::settingsForCurrent().
+     * @param bool     $built          false = declared for the roadmap but not built yet. A host that sells
+     *                                 submodules should not offer it until it is built (or an admin opts in).
      */
     public function __construct(
         public readonly string $key,
@@ -42,6 +44,7 @@ final class SubmoduleDescriptor
         public readonly int    $costTokens     = 150,
         public readonly array  $requires       = [],
         public readonly array  $settingsSchema = [],
+        public readonly bool   $built          = true,
     ) {
         if ($key === '' || !preg_match('/^[a-z0-9][a-z0-9-]*$/', $key)) {
             throw new \InvalidArgumentException(
