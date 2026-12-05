@@ -29,19 +29,16 @@ class UserController
     {
         if ($this->auth->cannot('users.view')) return $this->denied();
 
-        $search = $request->query('q', '');
-        $page   = max(1, (int) $request->query('page', 1));
+        // Sort by any column and filter (Dec 2026). Every sort key maps to an expression written HERE; filter values
+        // are only ever bound. Links keep all of it, so paging never loses the sort or the filters.
+        // Only the keys this list reads (Request::query takes one key at a time).
+        $q = [];
+        foreach (array_merge(['sort', 'dir'], self::FILTERS) as $k) { $q[$k] = $request->query($k); }
+        $lq = new \Core\Http\ListQuery($q, self::SORTABLE, 'joined', 'desc', self::FILTERS);
+        $page = max(1, (int) $request->query('page', 1));
+        [$where, $b] = self::filterSql($lq);
 
-        $sql = "SELECT u.* FROM users u WHERE 1=1";
-        $b   = [];
-        if ($search) {
-            // SQL-L1 — escape LIKE wildcards (bound value; wildcard hygiene).
-            $search = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
-            $sql .= " AND (u.email LIKE ? OR u.first_name LIKE ? OR u.last_name LIKE ?)";
-            $b = ["%$search%", "%$search%", "%$search%"];
-        }
-
-        $data  = $this->db->paginate("$sql ORDER BY u.created_at DESC", $b, $page, 25);
+        $data  = $this->db->paginate("SELECT u.* FROM users u WHERE 1=1$where ORDER BY " . $lq->orderBy('u.id'), $b, $page, 25);
         $users = $data['items'];
 
         // Batch-load roles for all users on this page (single query, avoids N+1)
@@ -70,9 +67,62 @@ class UserController
         return Response::view('admin.users.index', [
             'users'      => $users,
             'pagination' => $data,
-            'search'     => $search,
+            'search'     => $lq->filter('q'),
+            'list'       => $lq,
+            'roles'      => $this->db->fetchAll('SELECT id, name FROM roles ORDER BY name'),
             'user'       => $this->auth->user(),
         ]);
+    }
+
+    /** Column => what it orders by. Roles sort by each user's first role name (alphabetically); none sort last. */
+    public const SORTABLE = [
+        'name'       => "CONCAT(COALESCE(u.last_name, ''), ' ', COALESCE(u.first_name, ''))",
+        'email'      => 'u.email',
+        'roles'      => "COALESCE((SELECT MIN(r.name) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id), '~')",
+        'status'     => 'u.is_active',
+        'last_login' => 'COALESCE(u.last_login_at, \'1000-01-01\')',
+        'joined'     => 'u.created_at',
+    ];
+    public const FILTERS = ['q', 'role', 'status', 'joined_from', 'joined_to', 'login'];
+    public const STATUSES = ['active' => 'Active', 'disabled' => 'Disabled', 'unverified' => 'Email not verified'];
+    public const LOGIN = ['7' => 'In the last 7 days', '30' => 'In the last 30 days', 'over90' => 'Not in 90 days', 'never' => 'Never signed in'];
+
+    /**
+     * Pure: the WHERE pieces for the filters that are set, and their bound values. Unknown values are ignored (a
+     * filter that can't be read is no filter, never an error), and nothing from the request is put into the SQL text.
+     * @return array{0:string, 1:list<mixed>}
+     */
+    public static function filterSql(\Core\Http\ListQuery $lq, ?int $now = null): array
+    {
+        $now ??= time();
+        $sql = ''; $b = [];
+        if (($q = $lq->filter('q')) !== '') {
+            // SQL-L1 — escape LIKE wildcards (bound value; wildcard hygiene).
+            $q = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+            $sql .= ' AND (u.email LIKE ? OR u.first_name LIKE ? OR u.last_name LIKE ?)';
+            array_push($b, "%$q%", "%$q%", "%$q%");
+        }
+        if (ctype_digit($role = $lq->filter('role')) && (int) $role > 0) {
+            $sql .= ' AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_id = ?)';
+            $b[] = (int) $role;
+        }
+        $sql .= match ($lq->filter('status')) {
+            'active'     => ' AND u.is_active = 1',
+            'disabled'   => ' AND u.is_active = 0',
+            'unverified' => ' AND u.email_verified_at IS NULL',
+            default      => '',
+        };
+        if (($from = \Core\Http\ListQuery::date($lq->filter('joined_from'))) !== '') { $sql .= ' AND u.created_at >= ?'; $b[] = $from . ' 00:00:00'; }
+        if (($to = \Core\Http\ListQuery::date($lq->filter('joined_to'))) !== '')     { $sql .= ' AND u.created_at <= ?'; $b[] = $to . ' 23:59:59'; }
+        switch ($lq->filter('login')) {
+            case '7': case '30':
+                $sql .= ' AND u.last_login_at >= ?'; $b[] = date('Y-m-d H:i:s', $now - (int) $lq->filter('login') * 86400); break;
+            case 'over90':
+                $sql .= ' AND (u.last_login_at IS NULL OR u.last_login_at < ?)'; $b[] = date('Y-m-d H:i:s', $now - 90 * 86400); break;
+            case 'never':
+                $sql .= ' AND u.last_login_at IS NULL'; break;
+        }
+        return [$sql, $b];
     }
 
     public function show(Request $request): Response
