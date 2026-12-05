@@ -80,6 +80,14 @@ final class ConnectRetryTest extends TestCase
         $this->assertSame(Database::CONNECT_RETRY_MS_WEB, Database::connectRetryDelays('1', false, false), 'web');
     }
 
+    public function test_the_cli_outlasts_a_mysql_restart_and_the_web_stays_quick(): void
+    {
+        // builder-db-2's automatic MySQL restarts were down 12–26 s (Nov–Dec 2026); the queue must wait them out.
+        $this->assertGreaterThanOrEqual(30000, array_sum(Database::CONNECT_RETRY_MS_CLI), 'CLI waits at least 30 s in all');
+        $this->assertLessThanOrEqual(90000, array_sum(Database::CONNECT_RETRY_MS_CLI), 'but gives up within 90 s');
+        $this->assertLessThanOrEqual(1500, array_sum(Database::CONNECT_RETRY_MS_WEB), 'a web request never hangs on it');
+    }
+
     public function test_which_errors_count_as_transient(): void
     {
         foreach ([2002, 2003, 2006, 2013, 1040] as $code) {

@@ -19,9 +19,11 @@ class Database
     /**
      * Waits before each new connection attempt when MySQL refuses or drops the connect (Builder queue, 21 Oct
      * 2026: "[2002] Connection refused" 5× while the database restarted, each one a failed job run). The CLI
-     * (queue, cron) can afford to wait ~7.5 s; a web request waits at most 1.25 s before the error page.
+     * (queue, cron) waits up to ~62 s: the database server's automatic MySQL restarts keep it down 12–26 s
+     * (builder-db-2, Nov–Dec 2026), and ~7.5 s was not enough — the Builder queue still failed 10× in 42 days
+     * (Ops E9). A web request waits at most 1.25 s before the error page.
      */
-    public const CONNECT_RETRY_MS_CLI = [500, 2000, 5000];
+    public const CONNECT_RETRY_MS_CLI = [500, 2000, 5000, 10000, 20000, 25000];
     public const CONNECT_RETRY_MS_WEB = [250, 1000];
     /** MySQL client errors that mean "not reachable right now": can't connect / refused, unknown host, gone away, lost, too many connections. */
     private const TRANSIENT_CONNECT_CODES = [2002, 2003, 2006, 2013, 1040];
