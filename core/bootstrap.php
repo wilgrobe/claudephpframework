@@ -120,7 +120,7 @@ if (file_exists($serviceBindings)) {
 // host (e.g. a multi-tenant host) overrides any of them in config/services.php
 // (loaded just above); the !has() guard means we only fill what wasn't bound.
 foreach ([
-    \Core\Module\SubmoduleGate::class   => fn() => new \Core\Module\AllSubmodulesEnabled(),
+    \Core\Module\SubmoduleGate::class   => fn() => new \Core\Module\ConfigSubmoduleGate(),
     \Core\Theme\BrandingProvider::class => fn() => new \Core\Theme\DefaultBrandingProvider(),
     \Core\Theme\ThemeExtension::class   => fn() => new \Core\Theme\NullThemeExtension(),
 ] as $__contract => $__default) {
