@@ -8,8 +8,11 @@ use Core\Database\Database;
  * RateLimiter — database-backed rate limiting for authentication endpoints.
  *
  * Tracks failed attempts per (key, IP) combination in the login_attempts table.
- * After MAX_ATTEMPTS failures: exponential backoff penalty.
- * After LOCKOUT_THRESHOLD failures: full lockout for LOCKOUT_MINUTES.
+ * After LOCKOUT_THRESHOLD failures within DECAY_MINUTES: full lockout for LOCKOUT_MINUTES.
+ * Before that every attempt is checked; once WARN_WHEN_REMAINING or fewer are left the
+ * sign-in page counts them down. (This used to promise an "exponential backoff" after
+ * 5 failures that never existed, and the page said "try again later" from the 5th
+ * failure while the 6th–9th were still checked — 9 Dec 2026.)
  *
  * SECURITY:
  *  - Tracks both by IP and by email independently, blocking both vectors.
@@ -18,9 +21,9 @@ use Core\Database\Database;
  */
 class RateLimiter
 {
-    private const MAX_ATTEMPTS        = 5;    // failures before backoff kicks in
-    private const LOCKOUT_THRESHOLD   = 10;   // failures before hard lockout
-    private const LOCKOUT_MINUTES     = 15;   // lockout duration
+    public const  WARN_WHEN_REMAINING = 5;    // start counting down when this many attempts are left
+    public const  LOCKOUT_THRESHOLD   = 10;   // failures before hard lockout
+    public const  LOCKOUT_MINUTES     = 15;   // lockout duration
     private const DECAY_MINUTES       = 10;   // sliding window for attempt counting
 
     private Database $db;
@@ -123,10 +126,36 @@ class RateLimiter
     {
         $ipKey    = $this->key('ip', $ip);
         $emailKey = $this->key('email', $key);
+        // A key that just hit the threshold has its rows marked locked, and countRecent() skips locked rows — so
+        // without this the failure that triggered the lock still reported "1 attempt left" (9 Dec 2026).
+        if ($this->isLockedOut($ipKey) || $this->isLockedOut($emailKey)) return 0;
         $ipCount  = $this->countRecent($ipKey);
         $emCount  = $this->countRecent($emailKey);
         $used     = max($ipCount, $emCount);
-        return max(0, self::MAX_ATTEMPTS - $used);
+        return self::remainingFor($used);
+    }
+
+    /** Attempts left before the lock, given the failures counted so far. */
+    public static function remainingFor(int $used): int
+    {
+        return max(0, self::LOCKOUT_THRESHOLD - $used);
+    }
+
+    /**
+     * The sign-in error after a failed attempt. $remaining = attempts left before the lock, $waitText = how long
+     * the lock lasts in words (only used when nothing is left).
+     */
+    public static function failureMessage(int $remaining, string $waitText): string
+    {
+        if ($remaining <= 0) {
+            return "Too many failed attempts. Please wait $waitText before trying again.";
+        }
+        $msg = 'Invalid email or password.';
+        if ($remaining <= self::WARN_WHEN_REMAINING) {
+            $msg .= " $remaining attempt" . ($remaining === 1 ? '' : 's') . ' left before sign-in is paused for '
+                . self::LOCKOUT_MINUTES . ' minutes.';
+        }
+        return $msg;
     }
 
     // ── Internal ──────────────────────────────────────────────────────────────

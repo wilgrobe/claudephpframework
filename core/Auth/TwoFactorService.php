@@ -183,7 +183,10 @@ class TwoFactorService
         // standalone-framework path) so legitimate sends don't break.
         try {
             $limiter = new RateLimiter();
-            $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+            // Sends get their OWN per-IP counter ("2fasend-ip:"). Sharing the login IP key meant every successful 2FA
+            // sign-in (one code sent) used up one of that IP's 10 failed-login attempts — ten normal sign-ins
+            // behind one office IP locked everyone out (9 Dec 2026). Still per IP, so rotating accounts is counted.
+            $ip = '2fasend-ip:' . (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
             $sendKey = "2fasend:$userId";
             if ($limiter->tooManyAttempts($sendKey, $ip)) {
                 throw new \RuntimeException('Too many code requests. Please wait a few minutes before requesting another.');

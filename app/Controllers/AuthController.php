@@ -100,6 +100,10 @@ class AuthController
         $result = $this->auth->attempt($v->get('email'), $request->post('password'));
 
         if ($result === '2fa_required') {
+            // The password was right: clear its failed attempts here too. This branch returned before the clear
+            // further down, so a 2FA user's old failures kept counting and locked them out sooner (9 Dec 2026).
+            // The 2FA code has its own attempt limit (TwoFactorService).
+            $this->limiter->clear($email, $ip);
             // Preserve intended destination so we can redirect after 2FA
             if ($intended = Session::get('intended')) {
                 Session::set('intended', $intended);
@@ -132,9 +136,10 @@ class AuthController
             // Record failed attempt for rate limiting
             $this->limiter->hit($email, $ip);
             $remaining = $this->limiter->remainingAttempts($email, $ip);
-            $message   = $remaining > 0
-                ? "Invalid email or password. $remaining attempt(s) remaining."
-                : 'Too many failed attempts. Please try again later.';
+            $message   = \Core\Auth\RateLimiter::failureMessage(
+                $remaining,
+                self::formatDuration(max(1, $this->limiter->availableInSeconds($email, $ip)))
+            );
             Session::flash('errors', ['email' => [$message]]);
             Session::flash('old', ['email' => $email]);
             return Response::redirect('/login');
