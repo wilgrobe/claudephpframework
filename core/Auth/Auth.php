@@ -554,7 +554,7 @@ class Auth
         // New device. Dispatch email — best-effort; failures are
         // swallowed so login isn't interrupted.
         $appName = (string) (config('app.name') ?? 'your account');
-        $appUrl  = rtrim((string) (config('app.url') ?? ''), '/');
+        $appUrl  = site_link_base(); // the site's own address, not APP_URL — see core/helpers.php
         $when    = date('Y-m-d H:i:s T');
 
         $subject = "New sign-in to $appName";

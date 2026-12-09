@@ -46,6 +46,38 @@ if (!function_exists('site_base_url')) {
     }
 }
 
+if (!function_exists('site_link_base')) {
+    /**
+     * The base URL for links that go out in an EMAIL and must come back to this site: password reset, email
+     * verification, the new-device notice, group invites, owner-removal requests.
+     *
+     * Order: the site's own "Canonical site URL" (setting `site_url`, Settings → General) → the trusted host of
+     * the current request (site_base_url()) → APP_URL. Not APP_URL first: on a multi-tenant install APP_URL is
+     * the operator's own address, so a hosted site's reset link pointed at a host where the token does not
+     * exist and the reset could never work there (found 9 Dec 2026).
+     *
+     * Only a TRUSTED host is ever used: site_base_url() goes through trusted_host(). Building the link from the
+     * raw Host header would let anyone request a reset email whose link points at their own domain.
+     *
+     * $siteUrl is for tests; null reads the setting. A value that is not a plain http(s) URL is ignored.
+     */
+    function site_link_base(?string $siteUrl = null): string
+    {
+        if ($siteUrl === null) {
+            try {
+                $siteUrl = (string) (setting('site_url', '') ?? '');
+            } catch (\Throwable) {
+                $siteUrl = '';
+            }
+        }
+        $siteUrl = trim($siteUrl);
+        if ($siteUrl !== '' && preg_match('#^https?://[a-z0-9.\-]+(:\d{1,5})?(/[^\s"\'<>?\#]*)?$#i', $siteUrl)) {
+            return rtrim($siteUrl, '/');
+        }
+        return rtrim(site_base_url(), '/');
+    }
+}
+
 if (!function_exists('csrf_token')) {
     function csrf_token(): string
     {

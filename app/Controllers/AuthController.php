@@ -775,7 +775,9 @@ class AuthController
             // Token-only URL — the token is a unique 256-bit secret; we can
             // look up the email from password_resets server-side on redeem.
             // Avoids URL-encoding pitfalls and reduces PII in email bodies.
-            $resetUrl = config('app.url') . "/password/reset?token=" . rawurlencode($token);
+            // site_link_base(), not APP_URL: on a hosted site APP_URL is the operator's address, where this
+            // token does not exist.
+            $resetUrl = site_link_base() . "/password/reset?token=" . rawurlencode($token);
             // Thread the TTL through the template so the "link expires in X"
             // copy matches the actual window enforced by resetPassword().
             // Same setting drives both sides; see /admin/settings/security.

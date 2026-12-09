@@ -61,7 +61,8 @@ class EmailVerificationService
         // Token-only URL — same rationale as /password/reset: no `&` in
         // the query string means no pitfalls when copying rendered text
         // out of email clients that render `&amp;` literally.
-        $url = config('app.url') . "/verify-email?token=" . rawurlencode($plainToken);
+        // site_link_base(), not APP_URL — see core/helpers.php.
+        $url = site_link_base() . "/verify-email?token=" . rawurlencode($plainToken);
 
         (new MailService())->sendTemplate($email, 'Verify Your Email', 'verify_email', [
             'verifyUrl' => $url,
