@@ -480,11 +480,12 @@ class TwoFactorController
         ]);
     }
 
-    private function maskEmail(string $email): string
+    /** "me*****@example.test". Was "…@example.test@": the split ran on $email . '@', so the domain kept it. */
+    public static function maskEmail(string $email): string
     {
-        [$local, $domain] = explode('@', $email . '@', 2);
+        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
         $masked = substr($local, 0, 2) . str_repeat('*', max(0, strlen($local) - 2));
-        return $masked . '@' . $domain;
+        return $domain === '' ? $masked : $masked . '@' . $domain;
     }
 
     private function maskPhone(string $phone): string

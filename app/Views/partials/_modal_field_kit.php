@@ -32,8 +32,10 @@
 //   - Any rendering outside the modal (palette, grid, list, etc.)
 //
 // Usage:
-//   <?php include BASE_PATH . '/app/Views/partials/_modal_field_kit.php'; ?>
+//   include BASE_PATH . '/app/Views/partials/_modal_field_kit.php';   (inside a PHP block of your view)
 //   ...your view...
+//   (Never write the PHP close tag in this comment: inside a // comment it ENDS PHP mode, and every line
+//   after it was printed into the page — seen on /admin/menus/{id}/items, 9 Dec 2026.)
 //
 // Then in your view's JS:
 //   resetRepeaterState();           // before each modal open
