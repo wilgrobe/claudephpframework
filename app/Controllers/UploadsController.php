@@ -64,6 +64,12 @@ class UploadsController
         // Determine the top-level folder
         $folder = explode('/', $relativePath)[0] ?? '';
 
+        // SECURITY: private/ holds files only their own feature may hand out (survey uploads stream through
+        // /admin/surveys/.../files/..., gated to survey admins). Never serve them here, signed in or not (9 Dec 2026).
+        if ($folder === 'private') {
+            return new Response('', 404);
+        }
+
         // SECURITY: Non-public folders require authentication
         if (!in_array($folder, self::PUBLIC_FOLDERS, true)) {
             if (Auth::getInstance()->guest()) {

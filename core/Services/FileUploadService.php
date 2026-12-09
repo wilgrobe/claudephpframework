@@ -188,9 +188,11 @@ class FileUploadService
      * @param string $subfolder     subdir under the storage root (no leading slash)
      * @param array  $allowedMimes  ['mime/type' => 'extension', ...]
      * @param int    $maxBytes      hard size cap
+     * @param string $visibility    'public' (default) or 'private'. A private file is never linked: read it
+     *                             back with read() and stream it to someone allowed to see it.
      * @return string  relative storage key (e.g. 'fonts/abc123.woff2')
      */
-    public function uploadFile(array $file, string $subfolder, array $allowedMimes, int $maxBytes = self::DEFAULT_MAX_BYTES): string
+    public function uploadFile(array $file, string $subfolder, array $allowedMimes, int $maxBytes = self::DEFAULT_MAX_BYTES, string $visibility = 'public'): string
     {
         $this->validateUploadError($file['error'] ?? UPLOAD_ERR_NO_FILE);
         $this->validateSize($file['size'] ?? 0, $maxBytes);
@@ -239,7 +241,7 @@ class FileUploadService
         $stream = fopen($tmpPath, 'rb');
         if ($stream === false) throw new \RuntimeException('Failed to open uploaded file.');
         try {
-            $this->fs->writeStream($relKey, $stream, ['visibility' => 'public']);
+            $this->fs->writeStream($relKey, $stream, ['visibility' => $visibility === 'private' ? 'private' : 'public']);
         } finally {
             if (is_resource($stream)) fclose($stream);
         }
@@ -291,6 +293,20 @@ class FileUploadService
         /**
      * Delete a stored file. No-op if path is empty or missing.
      */
+    /**
+     * The bytes of a stored file, by its storage key — for streaming a PRIVATE file (uploadFile(..., 'private'))
+     * to someone allowed to see it. Refuses keys with "..", a backslash or a control character. Throws when the
+     * file is missing.
+     */
+    public function read(string $relKey): string
+    {
+        $relKey = ltrim($relKey, '/');
+        if ($relKey === '' || str_contains($relKey, '..') || str_contains($relKey, '\\') || preg_match('/[\x00-\x1f]/', $relKey)) {
+            throw new \InvalidArgumentException('read: bad storage key');
+        }
+        return $this->fs->read($relKey);
+    }
+
     public function delete(string $relativePath): void
     {
         if (!$relativePath) return;
