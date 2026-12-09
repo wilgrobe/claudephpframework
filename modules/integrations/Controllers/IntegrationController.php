@@ -145,10 +145,11 @@ class IntegrationController
                 ];
 
             case 'analytics':
-                $snippet = \Core\Services\AnalyticsService::snippet();
+                // renderConfig, not snippet(): the check must not depend on the admin's own cookie consent.
+                $snippet = \Core\Services\AnalyticsService::renderConfig(\Core\Services\AnalyticsService::activeConfig());
                 return ['ok' => $snippet !== '', 'message' => $snippet !== ''
-                    ? 'Analytics snippet generated — it will render in the <head> of every page.'
-                    : 'No analytics snippet rendered — check ANALYTICS_PROVIDER and provider-specific vars.'];
+                    ? 'Analytics snippet generated — it will render in the <head> of every page (after the visitor accepts analytics cookies, when the cookie banner is on).'
+                    : 'No analytics snippet rendered — choose a provider and ID in Settings → Integrations, or set ANALYTICS_PROVIDER and its vars.'];
 
             case 'payments':
                 $cfg = \Core\Services\IntegrationConfig::config('payments');

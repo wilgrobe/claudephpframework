@@ -21,9 +21,14 @@ class AnalyticsService
      */
     public static function snippet(): string
     {
-        if (!IntegrationConfig::enabled('analytics')) return '';
+        if (!self::consentAllows()) return '';
+        return self::renderConfig(self::activeConfig());
+    }
 
-        $cfg = IntegrationConfig::config('analytics');
+    /** The snippet for a config, without the consent check (the admin "Test connection" uses this). */
+    public static function renderConfig(?array $cfg): string
+    {
+        if ($cfg === null) return '';
         $provider = (string) ($cfg['driver'] ?? 'none');
 
         switch ($provider) {
@@ -35,6 +40,60 @@ class AnalyticsService
                 return self::umami($cfg);
         }
         return '';
+    }
+
+    /**
+     * The analytics config in force: the operator's (ANALYTICS_* env, or a hosted site's builder.integrations.*)
+     * first, else the site's own setting from Settings → Integrations / wizard step 6 (analytics_provider +
+     * analytics_site_id). Before 9 Dec 2026 only the first was read, so choosing Plausible / GA / Umami in either
+     * form saved and did nothing.
+     */
+    public static function activeConfig(): ?array
+    {
+        if (IntegrationConfig::enabled('analytics')) {
+            return IntegrationConfig::config('analytics');
+        }
+        try {
+            return self::fromSiteSettings(
+                (string) (setting('analytics_provider', '') ?? ''),
+                (string) (setting('analytics_site_id', '') ?? '')
+            );
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Map the site's two settings onto a provider config. 'none', 'builtin' (the site's own Analytics module,
+     * no third-party script) and an empty ID give null. Umami's cloud host is used, as the form has no host field.
+     */
+    public static function fromSiteSettings(string $provider, string $id): ?array
+    {
+        $provider = strtolower(trim($provider));
+        $id = trim($id);
+        if ($id === '') return null;
+        return match ($provider) {
+            'plausible' => ['driver' => 'plausible', 'domain' => $id],
+            'ga'        => ['driver' => 'ga', 'measurement_id' => $id],
+            'umami'     => ['driver' => 'umami', 'website_id' => $id, 'host' => 'https://cloud.umami.is'],
+            default     => null,
+        };
+    }
+
+    /**
+     * When the site's cookie banner is on, a third-party tracker waits for the visitor's "analytics" consent (the
+     * wizard promises the snippet is "gated through the cookie-consent banner"). No consent module, or the banner
+     * switched off: nothing to wait for.
+     */
+    public static function consentAllows(): bool
+    {
+        if (!class_exists('\\Modules\\Cookieconsent\\Services\\CookieConsentService')) return true;
+        try {
+            // Same setting and default as CookieConsentService::isEnabled(); an error counts as "banner on".
+            if (!(bool) setting('cookieconsent_enabled', true)) return true;
+        } catch (\Throwable) {
+        }
+        return function_exists('consent_allowed') && consent_allowed('analytics');
     }
 
     private static function plausible(array $cfg): string
