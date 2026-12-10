@@ -355,7 +355,11 @@ body.theme-dark .cc-btn--reject { background: var(--text-default); }
 
         if (action === 'accept_all' || action === 'reject_all') {
             hideAll();
-            postAction(action).catch(function() {
+            postAction(action).then(function(r) {
+                // Tell the page the visitor decided, so scripts already loaded can react without a reload
+                // (the advertising module flips Google Consent Mode to granted on accept_all).
+                if (r && r.ok) window.dispatchEvent(new CustomEvent('cookieconsent:changed', { detail: { action: action } }));
+            }).catch(function() {
                 // Restore on failure — the user should see the banner again.
                 banner.style.display = '';
                 moDialog.notice(null, 'Could not save your cookie preferences. Please try again.', true);

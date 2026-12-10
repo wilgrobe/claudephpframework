@@ -432,6 +432,14 @@
     // above still load first.
     echo \Core\Services\AnalyticsService::snippet();
     ?>
+
+    <?php
+    // Module head snippets (EventBus seam, 9 Dec 2026): each 'layout.head' listener returns HTML for <head> —
+    // e.g. the advertising module's Consent Mode defaults and ad network scripts. No listeners = nothing.
+    if (class_exists(\Core\Events\EventBus::class)) {
+        echo implode('', array_filter(\Core\Events\EventBus::emit('layout.head'), 'is_string'));
+    }
+    ?>
 </head>
 <?php
 // Resolve effective theme preference for THIS request:

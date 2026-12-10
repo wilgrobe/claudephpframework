@@ -31,6 +31,13 @@ try {
     $__composer = null;
 }
 
+// Content hooks (EventBus seam, 9 Dec 2026): 'layout.content.before' / 'layout.content.after' listeners return
+// HTML for the top / end of a page's body — e.g. the advertising module's top + end placements.
+$__contentHook = static function (string $event) use ($page): void {
+    if (!class_exists(\Core\Events\EventBus::class)) return;
+    echo implode('', array_filter(\Core\Events\EventBus::emit($event, ['page_type' => 'page', 'page' => $page]), 'is_string'));
+};
+
 $__renderBody = function () use ($page, $user, $__composer) {
     // Pre-rendered section-based layout. When a page's section composer has
     // saved output to pages.rendered_html, serve that verbatim — the renderer
@@ -120,7 +127,7 @@ $__forcePublicShell = isset($_GET['_theme_preview']) && $_GET['_theme_preview'] 
     </div>
     <?php endif; ?>
 
-    <?php $__renderBody(); ?>
+    <?php $__contentHook('layout.content.before'); $__renderBody(); $__contentHook('layout.content.after'); ?>
     </div>
 
     <?php include BASE_PATH . '/app/Views/layout/footer.php'; ?>
@@ -413,6 +420,14 @@ $__forcePublicShell = isset($_GET['_theme_preview']) && $_GET['_theme_preview'] 
         outline: 2px solid var(--color-primary, var(--color-primary)); outline-offset: 2px; border-radius: 4px;
     }
     </style>
+
+    <?php
+    // Module head snippets (EventBus seam, 9 Dec 2026): each 'layout.head' listener returns HTML for <head> —
+    // e.g. the advertising module's Consent Mode defaults and ad network scripts. No listeners = nothing.
+    if (class_exists(\Core\Events\EventBus::class)) {
+        echo implode('', array_filter(\Core\Events\EventBus::emit('layout.head'), 'is_string'));
+    }
+    ?>
 </head>
 <body>
 <?php if (setting('accessibility_skip_link_enabled', true)): ?>
@@ -496,7 +511,7 @@ $__mainStyleG = ' style="' . implode(';', $__mainStylePartsG) . '"';
 </div>
 <?php endif; ?>
 
-<?php $__renderBody(); ?>
+<?php $__contentHook('layout.content.before'); $__renderBody(); $__contentHook('layout.content.after'); ?>
 </main>
 
 <?php include BASE_PATH . '/app/Views/partials/site_footer.php'; ?>
