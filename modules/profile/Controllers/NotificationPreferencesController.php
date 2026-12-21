@@ -32,14 +32,16 @@ class NotificationPreferencesController
 
     public function show(Request $request): Response
     {
-        $delivery = class_exists(\Modules\Notifications\Services\DeliverySettings::class)
-            ? \Modules\Notifications\Services\DeliverySettings::get((int) $this->auth->id())
-            : null;
+        $sections = [];
+        foreach ($this->sections() as $key => $sec) {
+            try { $sections[] = ($sec['render'])((int) $this->auth->id()); }
+            catch (\Throwable $e) { error_log("[notification settings] section $key: " . $e->getMessage()); }
+        }
         return Response::view('profile::notification_preferences', [
             'types'    => NotificationService::types(),
             'prefs'    => $this->notif->preferencesFor((int) $this->auth->id()),
             'user'     => $this->auth->user(),
-            'delivery' => $delivery,   // ['mode'=>…, 'channel'=>…] or null if module absent
+            'sections' => $sections,   // HTML from modules (DeliverySettings::registerSection)
         ]);
     }
 
@@ -49,15 +51,16 @@ class NotificationPreferencesController
         $posted = (array) $request->post('prefs', []);
         $this->notif->setPreferences($uid, $posted);
 
-        // Friendly delivery preference (mode + channel), when the module is present.
-        if (class_exists(\Modules\Notifications\Services\DeliverySettings::class)) {
-            $mode = (string) $request->post('delivery_mode', 'each');
-            $channel = (string) $request->post('delivery_channel', 'both');
-            \Modules\Notifications\Services\DeliverySettings::set($uid, $mode, $channel);
-        }
+        foreach ($this->sections() as $sec) ($sec['save'])($uid, (array) $request->post());
 
         $this->auth->auditLog('user.notification_prefs_save', 'users', $uid);
         return Response::redirect('/profile/notifications')
             ->withFlash('success', 'Notification preferences saved.');
+    }
+
+    private function sections(): array
+    {
+        $c = \Modules\Notifications\Services\DeliverySettings::class;
+        return is_callable([$c, 'sections']) ? $c::sections() : [];
     }
 }

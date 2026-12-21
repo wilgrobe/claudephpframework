@@ -18,6 +18,22 @@ class DeliverySettings
     public const MODES    = ['each', 'digest', 'off'];
     public const CHANNELS = ['both', 'email', 'sms', 'none'];
 
+    /** @var array<string,array{render:callable(int):string, save:callable(int,array):void}> */
+    private static array $sections = [];
+
+    /**
+     * A module's own section at the top of Settings → Notifications. $render gives the HTML for a user (its fields named
+     * under the module's own key); $save gets the user id and everything posted. Nothing registered = no section: a site
+     * without such a module does not show settings that do nothing.
+     */
+    public static function registerSection(string $key, callable $render, callable $save): void
+    {
+        self::$sections[$key] = ['render' => $render, 'save' => $save];
+    }
+
+    /** @return array<string,array{render:callable, save:callable}> */
+    public static function sections(): array { return self::$sections; }
+
     /** @return array{mode:string, channel:string} */
     public static function get(int $userId): array
     {
