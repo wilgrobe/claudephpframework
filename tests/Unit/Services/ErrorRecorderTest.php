@@ -93,6 +93,24 @@ final class ErrorRecorderTest extends TestCase
         $this->assertFalse(R::fromAppEntry('cli', "$root/app-old/artisan", "$root/app-old/artisan", $app), 'a sibling whose name starts the same is not inside');
     }
 
+    /** What PHP really says, not what we think it says: SCRIPT_FILENAME is EMPTY for these, the name is in PHP_SELF. */
+    public function test_a_real_piped_or_inline_script_is_not_the_app(): void
+    {
+        $file = BASE_PATH . '/core/Services/ErrorRecorder.php';
+        $code = 'require ' . var_export($file, true) . '; echo \Core\Services\ErrorRecorder::fromAppEntry(PHP_SAPI, '
+            . '\Core\Services\ErrorRecorder::scriptName($_SERVER), (string) (get_included_files()[0] ?? ""), ' . var_export(BASE_PATH, true) . ') ? "records" : "skips";';
+        $run = static function (array $args, string $stdin): string {
+            $p = proc_open([PHP_BINARY, ...$args], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $io);
+            fwrite($io[0], $stdin); fclose($io[0]);
+            $out = stream_get_contents($io[1]); fclose($io[1]); fclose($io[2]); proc_close($p);
+            return trim((string) $out);
+        };
+        $this->assertSame('skips', $run([], '<?php ' . $code), 'a script piped in (ssh box php < fix.php) whose first file is the app\'s own');
+        $this->assertSame('skips', $run(['-r', $code], ''), 'php -r');
+        $this->assertSame('artisan', R::scriptName(['SCRIPT_FILENAME' => 'artisan', 'PHP_SELF' => 'other']), 'a real script keeps its file name');
+        $this->assertSame('', R::scriptName([]), 'nothing known stays empty → cannot tell → record');
+    }
+
     public function test_a_release_run_through_a_symlink_is_the_app(): void
     {
         [$root, $app] = $this->tree();

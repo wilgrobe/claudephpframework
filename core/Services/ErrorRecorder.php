@@ -61,7 +61,7 @@ final class ErrorRecorder
     private static function recordRaw(string $level, string $class, string $message, string $file, int $line, string $trace): void
     {
         if (self::$busy) return;
-        if (!self::fromAppEntry(PHP_SAPI, (string) ($_SERVER['SCRIPT_FILENAME'] ?? ''), (string) (get_included_files()[0] ?? ''), defined('BASE_PATH') ? (string) BASE_PATH : null)) return;
+        if (!self::fromAppEntry(PHP_SAPI, self::scriptName($_SERVER), (string) (get_included_files()[0] ?? ''), defined('BASE_PATH') ? (string) BASE_PATH : null)) return;
         self::$busy = true;
         try {
             $ev = self::event($level, $class, $message, $file, $line, $trace, self::context(), gmdate('Y-m-d H:i:s'));
@@ -81,7 +81,7 @@ final class ErrorRecorder
      * The entry script is get_included_files()[0] — PHP's absolute, symlink-resolved path of the file the process
      * started with — NOT SCRIPT_FILENAME + the working directory: `php artisan` gives a relative SCRIPT_FILENAME, and a
      * command that chdir()s before failing would have looked like it ran from somewhere else (caught by the test suite,
-     * which does exactly that). SCRIPT_FILENAME is used only to spot `php -r` / stdin, which has no script file.
+     * which does exactly that). The script name (scriptName()) is used only to spot `php -r` / stdin, which has no file.
      * Symlinks are resolved on both sides (a managed server runs releases/<ts>/artisan through current/).
      * When it cannot tell — no BASE_PATH, or no entry file — it records. Pure.
      */
@@ -97,6 +97,15 @@ final class ErrorRecorder
         $s = $fold($norm(realpath($entryFile) ?: $entryFile));
         $b = $fold($norm(realpath($base) ?: $base));
         return str_starts_with($s, $b . '/');
+    }
+
+    /**
+     * What this process was started with. For `php -r` and a script piped in, PHP leaves SCRIPT_FILENAME EMPTY and puts
+     * "Standard input code" in PHP_SELF — reading only the first let those errors through as the app's (22 Dec 2026).
+     */
+    public static function scriptName(array $server): string
+    {
+        return (string) (($server['SCRIPT_FILENAME'] ?? '') ?: ($server['PHP_SELF'] ?? ''));
     }
 
     /**
